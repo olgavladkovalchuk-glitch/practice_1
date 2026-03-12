@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Найди ошибку — HTML-тренажёр</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#050d12;--fg:#f0f7fb;--card:#0f1c25;--muted:#1a2d3a;--muted-fg:#7a9bb0;
+  --primary:#2dd4e4;--primary-fg:#050d12;--secondary:#c45cdb;--secondary-fg:#050d12;
+  --border:#1e3548;--code-bg:#020810;--panel:#0f1c25;--panel-hover:#162a38;
+  --pink:306,76%,60%;--blue:189,86%,56%;
+  --success:#22c55e;--danger:#ef4444;
+}
+body{background:var(--bg);color:var(--fg);font-family:'Inter',sans-serif;line-height:1.6}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+.container{max-width:680px;margin:0 auto;padding:40px 20px 80px}
+
+/* Header */
+.header{text-align:center;margin-bottom:40px}
+.header .tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:2px;padding:4px 10px;border-radius:4px;color:var(--secondary);background:hsla(var(--pink),.15);border:1px solid hsla(var(--pink),.3);margin-bottom:12px}
+.header h1{font-size:clamp(26px,5vw,38px);font-weight:700;line-height:1.15;margin-bottom:8px}
+.header p{color:var(--muted-fg);font-size:15px}
+
+/* Progress bar */
+.progress-bar{display:flex;align-items:center;gap:12px;margin-bottom:24px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted-fg)}
+.progress-track{flex:1;height:4px;background:var(--muted);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:var(--primary);border-radius:2px;transition:width .4s ease}
+
+/* Stats row */
+.stats{display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 16px;flex:1;min-width:100px;text-align:center}
+.stat-value{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:800;color:var(--primary)}
+.stat-label{font-size:11px;color:var(--muted-fg);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+
+/* Round card */
+.round-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:28px;position:relative;overflow:hidden}
+.round-card .top-bar{position:absolute;top:0;left:0;right:0;height:3px;background:var(--border);transition:background .3s}
+
+.round-info{margin-bottom:16px}
+.round-title{font-size:17px;font-weight:600;margin-bottom:4px}
+.round-hint{font-size:13px;color:var(--muted-fg);line-height:1.5}
+.error-type{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;padding:3px 8px;border-radius:4px;color:var(--secondary);background:hsla(var(--pink),.12);border:1px solid hsla(var(--pink),.25);margin-bottom:10px}
+
+/* Code lines */
+.code-lines{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:16px}
+.code-line{display:flex;align-items:stretch;cursor:pointer;transition:background .15s;border-bottom:1px solid rgba(30,53,72,.3)}
+.code-line:last-child{border-bottom:none}
+.code-line:hover:not(.disabled){background:hsla(var(--blue),.08)}
+.code-line.disabled{cursor:default}
+.code-line.selected-correct{background:hsla(var(--blue),.15);animation:flashCorrect .5s}
+.code-line.selected-wrong{background:hsla(var(--pink),.15);animation:flashWrong .5s}
+.code-line.reveal-correct{background:hsla(var(--blue),.12)}
+.line-num{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted-fg);padding:10px 12px;min-width:40px;text-align:right;border-right:1px solid rgba(30,53,72,.3);user-select:none;flex-shrink:0}
+.line-code{font-family:'JetBrains Mono',monospace;font-size:13px;padding:10px 14px;white-space:pre;overflow-x:auto;flex:1;font-variant-ligatures:none;-webkit-font-feature-settings:"liga" 0,"calt" 0;font-feature-settings:"liga" 0,"calt" 0}
+.line-code .err-highlight{text-decoration:wavy underline var(--secondary);text-underline-offset:3px}
+
+@keyframes flashCorrect{0%{background:hsla(var(--blue),.3)}100%{background:hsla(var(--blue),.15)}}
+@keyframes flashWrong{0%{background:hsla(var(--pink),.3)}100%{background:hsla(var(--pink),.15)}}
+
+/* Feedback */
+.feedback{margin-top:16px;padding:14px 16px;border-radius:8px;font-size:14px;display:flex;align-items:flex-start;gap:10px;animation:fadeIn .3s}
+.feedback.correct{background:hsla(var(--blue),.12);border:1px solid hsla(var(--blue),.3);color:var(--primary)}
+.feedback.wrong{background:hsla(var(--pink),.12);border:1px solid hsla(var(--pink),.3);color:var(--secondary)}
+.feedback-icon{font-size:18px;flex-shrink:0}
+
+/* Buttons */
+.btn{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;padding:10px 20px;border-radius:6px;border:none;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:var(--primary-fg)}
+.btn-primary:hover{opacity:.9}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--fg)}
+.btn-outline:hover{border-color:var(--primary);background:var(--panel)}
+.btn-large{padding:14px 28px;font-size:13px}
+
+/* Results screen */
+.results{text-align:center;padding:40px 20px}
+.results-emoji{font-size:64px;margin-bottom:16px}
+.results h2{font-size:28px;font-weight:700;margin-bottom:8px}
+.results p{color:var(--muted-fg);font-size:15px;margin-bottom:24px}
+.results-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:32px}
+
+/* Start screen */
+.start-screen{text-align:center;padding:20px}
+.start-screen .rules{text-align:left;background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:20px 24px;margin:24px 0;font-size:14px;color:var(--muted-fg);line-height:1.8}
+.start-screen .rules strong{color:var(--fg)}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Timer pulse */
+.timer-pulse{animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+
+@media(max-width:600px){
+  .stats{gap:8px}
+  .stat{padding:10px 12px}
+  .stat-value{font-size:18px}
+  .round-card{padding:20px}
+  .line-code{font-size:12px;padding:8px 10px}
+}
+</style>
+</head>
+<body>
+<div class="container" id="app"></div>
+
+<script>
+// ── Rounds data ──
+const ROUNDS = [
+  {
+    errorType: "Незакрытый тег",
+    hint: "Один из тегов не закрыт. Найди строку с ошибкой.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EМой сайт\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Ch1\x3EПривет, мир!\x3C/h1\x3E',
+      '    \x3Cp\x3EЭто мой первый сайт',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 7,
+    explanation: 'У тега \x3Cp\x3E нет закрывающего \x3C/p\x3E. Правильно: \x3Cp\x3EЭто мой первый сайт\x3C/p\x3E'
+  },
+  {
+    errorType: "Опечатка в теге",
+    hint: "В одном теге допущена опечатка. Найди её.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EБлог\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Ch1\x3EМой блог\x3C/h1\x3E',
+      '    \x3Cimg src="photo.jpg" alt="фото"\x3E',
+      '    \x3Cparagraph\x3EТекст статьи\x3C/paragraph\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 8,
+    explanation: 'Тега \x3Cparagraph\x3E не существует. Правильный тег для абзаца — \x3Cp\x3E.'
+  },
+  {
+    errorType: "Пропущены кавычки",
+    hint: "В одном из атрибутов пропущены кавычки.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Cmeta charset="UTF-8"\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Ca href=https://example.com\x3EСсылка\x3C/a\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 6,
+    explanation: 'Значение атрибута href должно быть в кавычках: href="https://example.com"'
+  },
+  {
+    errorType: "Неправильная вложенность",
+    hint: "Теги вложены в неправильном порядке.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EСтраница\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Cp\x3EТекст \x3Cstrong\x3Eжирный\x3C/p\x3E\x3C/strong\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 6,
+    explanation: 'Теги закрываются в неправильном порядке. \x3Cstrong\x3E открыт внутри \x3Cp\x3E, значит должен закрыться первым: \x3Cp\x3EТекст \x3Cstrong\x3Eжирный\x3C/strong\x3E\x3C/p\x3E'
+  },
+  {
+    errorType: "Пропущен обязательный атрибут",
+    hint: "У одного тега не хватает важного атрибута.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EГалерея\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Ch1\x3EФотогалерея\x3C/h1\x3E',
+      '    \x3Cimg src="cat.jpg"\x3E',
+      '    \x3Cp\x3EМилый котик\x3C/p\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 7,
+    explanation: 'У тега \x3Cimg\x3E отсутствует атрибут alt — текстовое описание картинки. Правильно: \x3Cimg src="cat.jpg" alt="котик"\x3E'
+  },
+  {
+    errorType: "Лишний закрывающий тег",
+    hint: "Один тег закрыт, хотя он одиночный (self-closing).",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Cmeta charset="UTF-8"\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Ch2\x3EКонтакты\x3C/h2\x3E',
+      '    \x3Cbr\x3E\x3C/br\x3E',
+      '    \x3Cp\x3EНапишите нам\x3C/p\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 7,
+    explanation: '\x3Cbr\x3E — одиночный тег (перенос строки). Ему не нужен закрывающий \x3C/br\x3E. Просто \x3Cbr\x3E.'
+  },
+  {
+    errorType: "Контент в \x3Chead\x3E",
+    hint: "Видимый контент оказался не в том месте.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EНовости\x3C/title\x3E',
+      '    \x3Ch1\x3EГлавные новости\x3C/h1\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Cp\x3EСегодня солнечно\x3C/p\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 4,
+    explanation: '\x3Ch1\x3E — видимый контент, он должен быть внутри \x3Cbody\x3E, а не \x3Chead\x3E. В \x3Chead\x3E хранятся только метаданные.'
+  },
+  {
+    errorType: "Неправильный DOCTYPE",
+    hint: "Что-то не так с объявлением типа документа.",
+    lines: [
+      '\x3CDOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Cmeta charset="UTF-8"\x3E',
+      '    \x3Ctitle\x3EСайт\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Cp\x3EЗдравствуйте!\x3C/p\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 0,
+    explanation: 'В DOCTYPE пропущен восклицательный знак. Правильно: \x3C!DOCTYPE html\x3E (с ! после \x3C).'
+  },
+  {
+    errorType: "Незакрытый атрибут",
+    hint: "В одном из атрибутов не хватает закрывающей кавычки.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EПортфолио\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Ca href="https://github.com\x3EМой GitHub\x3C/a\x3E',
+      '    \x3Cp\x3EДобро пожаловать\x3C/p\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 6,
+    explanation: 'У атрибута href не закрыта кавычка. Правильно: href="https://github.com" (с кавычкой перед \x3E).'
+  },
+  {
+    errorType: "Дублирование тега",
+    hint: "Один структурный тег использован дважды — это ошибка.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EМагазин\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Ch1\x3EДобро пожаловать\x3C/h1\x3E',
+      '  \x3C/body\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Cp\x3EЕщё контент\x3C/p\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 8,
+    explanation: 'Тег \x3Cbody\x3E может быть только один на странице. Весь контент должен находиться в одном \x3Cbody\x3E.'
+  },
+  {
+    errorType: "Смешанный регистр",
+    hint: "Теги написаны в разном регистре.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EМой сайт\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3CH1\x3EЗаголовок\x3C/H1\x3E',
+      '    \x3Cp\x3EТекст страницы\x3C/p\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 6,
+    explanation: 'HTML-теги принято писать в нижнем регистре: \x3Ch1\x3E, а не \x3CH1\x3E. Верхний регистр — плохая практика.'
+  },
+  {
+    errorType: "Смешанный регистр в закрывающем теге",
+    hint: "Открывающий и закрывающий теги написаны по-разному.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EБлог\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Cp\x3EПривет!\x3C/P\x3E',
+      '    \x3Cp\x3EКак дела?\x3C/p\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 6,
+    explanation: 'Закрывающий тег \x3C/P\x3E написан в верхнем регистре, а открывающий \x3Cp\x3E — в нижнем. Теги должны быть одинаковыми: \x3Cp\x3E...\x3C/p\x3E.'
+  },
+  {
+    errorType: "Два тега head",
+    hint: "Структурный тег продублирован.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EСайт\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Cmeta charset="UTF-8"\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Cp\x3EПривет\x3C/p\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 5,
+    explanation: 'Тег \x3Chead\x3E может быть только один. Все метаданные, \x3Ctitle\x3E и \x3Cmeta\x3E должны быть в одном \x3Chead\x3E.'
+  },
+  {
+    errorType: "Текст вне body",
+    hint: "Контент оказался за пределами нужного тега.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EСтраница\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Ch1\x3EПривет\x3C/h1\x3E',
+      '  \x3C/body\x3E',
+      '  \x3Cp\x3EЭтот текст потерялся\x3C/p\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 8,
+    explanation: 'Тег \x3Cp\x3E находится между \x3C/body\x3E и \x3C/html\x3E — вне \x3Cbody\x3E. Весь видимый контент должен быть внутри \x3Cbody\x3E.'
+  },
+  {
+    errorType: "Несовпадение закрывающего тега",
+    hint: "Открывающий и закрывающий теги не совпадают.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EНовости\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Ch1\x3EНовости дня\x3C/h2\x3E',
+      '    \x3Cp\x3EСегодня хорошая погода\x3C/p\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 6,
+    explanation: 'Открывающий тег \x3Ch1\x3E, а закрывающий \x3C/h2\x3E — они не совпадают. Правильно: \x3Ch1\x3EНовости дня\x3C/h1\x3E.'
+  },
+  {
+    errorType: "Ссылка без текста",
+    hint: "Один из тегов пустой — в нём нет содержимого.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EСсылки\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Ch1\x3EПолезные ссылки\x3C/h1\x3E',
+      '    \x3Ca href="https://example.com"\x3E\x3C/a\x3E',
+      '    \x3Cp\x3EНажми на ссылку выше\x3C/p\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 7,
+    explanation: 'Тег \x3Ca\x3E пустой — у ссылки нет текста, пользователь не сможет её увидеть и кликнуть. Нужно добавить текст: \x3Ca href="..."\x3EПерейти\x3C/a\x3E.'
+  },
+  {
+    errorType: "Список без элементов li",
+    hint: "Структура списка нарушена.",
+    lines: [
+      '\x3C!DOCTYPE html\x3E',
+      '\x3Chtml\x3E',
+      '  \x3Chead\x3E',
+      '    \x3Ctitle\x3EСписок\x3C/title\x3E',
+      '  \x3C/head\x3E',
+      '  \x3Cbody\x3E',
+      '    \x3Cul\x3E',
+      '      \x3Cp\x3EЯблоко\x3C/p\x3E',
+      '      \x3Cli\x3EБанан\x3C/li\x3E',
+      '    \x3C/ul\x3E',
+      '  \x3C/body\x3E',
+      '\x3C/html\x3E',
+    ],
+    bugLine: 7,
+    explanation: 'Внутри \x3Cul\x3E должны быть только элементы \x3Cli\x3E, а не \x3Cp\x3E. Правильно: \x3Cli\x3EЯблоко\x3C/li\x3E.'
+  },
+];
+
+// ── State ──
+let currentRound = 0;
+let score = 0;
+let startTime = 0;
+let timerInterval = null;
+let roundAnswered = false;
+let gameState = 'start'; // start | playing | results
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function formatTime(ms) {
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  return m > 0 ? m + ':' + String(s % 60).padStart(2, '0') : s + 'с';
+}
+
+// ── Render ──
+function render() {
+  const app = document.getElementById('app');
+  if (gameState === 'start') return renderStart(app);
+  if (gameState === 'results') return renderResults(app);
+  renderRound(app);
+}
+
+function renderStart(app) {
+  app.innerHTML = `
+    <div class="header">
+      <span class="tag">Тренажёр</span>
+      <h1>🐛 Найди ошибку</h1>
+      <p>${ROUNDS.length} раундов. Кликни на строку с багом.</p>
+    </div>
+    <div class="start-screen">
+      <div class="rules">
+        <strong>Правила:</strong><br>
+        • Каждый раунд — фрагмент HTML-кода с одной ошибкой<br>
+        • Кликни на строку, в которой ошибка<br>
+        • Внимательно читай каждую строку — ошибка всего одна<br>
+        • Идёт отсчёт времени ⏱<br>
+        • В конце — твой результат и статистика
+      </div>
+      <button class="btn btn-primary btn-large" onclick="startGame()">▶ &nbsp;Начать</button>
+    </div>
+  `;
+}
+
+function renderRound(app) {
+  const round = ROUNDS[currentRound];
+  const progress = ((currentRound) / ROUNDS.length) * 100;
+  
+  let linesHtml = '';
+  round.lines.forEach(function(line, i) {
+    let cls = 'code-line';
+    if (roundAnswered) {
+      cls += ' disabled';
+      if (i === round.bugLine && roundAnswered === 'correct') cls += ' selected-correct';
+      if (i === round.bugLine && roundAnswered === 'wrong') cls += ' reveal-correct';
+      if (i !== round.bugLine && roundAnswered === 'wrong' && i === window._wrongLine) cls += ' selected-wrong';
+    }
+    linesHtml += '<div class="' + cls + '" onclick="selectLine(' + i + ')">' +
+      '<span class="line-num">' + (i + 1) + '</span>' +
+      '<span class="line-code">' + escapeHtml(line) + '</span>' +
+      '</div>';
+  });
+
+  let feedbackHtml = '';
+  if (roundAnswered) {
+    const isCorrect = roundAnswered === 'correct';
+    feedbackHtml = '<div class="feedback ' + (isCorrect ? 'correct' : 'wrong') + '">' +
+      '<span class="feedback-icon">' + (isCorrect ? '✅' : '❌') + '</span>' +
+      '<div><strong>' + (isCorrect ? 'Правильно!' : 'Не та строка.') + '</strong><br>' +
+      escapeHtml(round.explanation) + '</div></div>' +
+      '<div style="margin-top:16px;text-align:right">' +
+      '<button class="btn btn-primary" onclick="nextRound()">' +
+      (currentRound < ROUNDS.length - 1 ? 'Следующий раунд →' : 'Результаты →') +
+      '</button></div>';
+  }
+
+  app.innerHTML = `
+    <div class="progress-bar">
+      <span>Раунд ${currentRound + 1}/${ROUNDS.length}</span>
+      <div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div>
+      <span id="timer" class="${!roundAnswered ? 'timer-pulse' : ''}" style="color:var(--primary)">⏱ 0с</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-value">${score}</div><div class="stat-label">Верно</div></div>
+      <div class="stat"><div class="stat-value">${(currentRound + (roundAnswered ? 1 : 0)) - score}</div><div class="stat-label">Ошибки</div></div>
+      <div class="stat"><div class="stat-value">${ROUNDS.length - currentRound - (roundAnswered ? 1 : 0)}</div><div class="stat-label">Осталось</div></div>
+    </div>
+    <div class="round-card">
+      <div class="top-bar"></div>
+      <div class="round-info">
+        <div class="round-title">🐛 Найди ошибку!</div>
+      </div>
+      <div class="code-lines">${linesHtml}</div>
+      ${feedbackHtml}
+    </div>
+  `;
+  updateTimer();
+}
+
+function renderResults(app) {
+  const totalTime = Date.now() - startTime;
+  const pct = Math.round((score / ROUNDS.length) * 100);
+  let emoji = '🏆';
+  let msg = 'Идеальный результат!';
+  if (pct < 100) { emoji = '🎉'; msg = 'Отличная работа!'; }
+  if (pct < 70) { emoji = '💪'; msg = 'Хороший старт, продолжай практиковаться!'; }
+  if (pct < 50) { emoji = '📚'; msg = 'Стоит повторить теорию и попробовать снова.'; }
+
+  app.innerHTML = `
+    <div class="results" style="animation:fadeIn .5s">
+      <div class="results-emoji">${emoji}</div>
+      <h2>${msg}</h2>
+      <p>Ты нашёл ${score} из ${ROUNDS.length} ошибок</p>
+      <div class="results-grid">
+        <div class="stat"><div class="stat-value" style="color:var(--primary)">${score}/${ROUNDS.length}</div><div class="stat-label">Верно</div></div>
+        <div class="stat"><div class="stat-value">${pct}%</div><div class="stat-label">Точность</div></div>
+        <div class="stat"><div class="stat-value">${formatTime(totalTime)}</div><div class="stat-label">Время</div></div>
+      </div>
+      <button class="btn btn-primary btn-large" onclick="restartGame()">🔄 &nbsp;Пройти заново</button>
+      &nbsp;
+      <button class="btn btn-outline btn-large" onclick="window.close()">Закрыть</button>
+    </div>
+  `;
+}
+
+// ── Logic ──
+function startGame() {
+  currentRound = 0;
+  score = 0;
+  roundAnswered = false;
+  startTime = Date.now();
+  gameState = 'playing';
+  startTimer();
+  render();
+}
+
+function restartGame() {
+  // Shuffle rounds for replayability
+  for (let i = ROUNDS.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ROUNDS[i], ROUNDS[j]] = [ROUNDS[j], ROUNDS[i]];
+  }
+  startGame();
+}
+
+function selectLine(i) {
+  if (roundAnswered) return;
+  const round = ROUNDS[currentRound];
+  if (i === round.bugLine) {
+    roundAnswered = 'correct';
+    score++;
+  } else {
+    roundAnswered = 'wrong';
+    window._wrongLine = i;
+  }
+  stopTimer();
+  render();
+}
+
+function nextRound() {
+  currentRound++;
+  roundAnswered = false;
+  window._wrongLine = null;
+  if (currentRound >= ROUNDS.length) {
+    gameState = 'results';
+    stopTimer();
+  } else {
+    startTimer();
+  }
+  render();
+}
+
+// ── Timer ──
+function startTimer() {
+  stopTimer();
+}
+
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function updateTimer() {
+  const el = document.getElementById('timer');
+  if (!el) return;
+  const elapsed = Date.now() - startTime;
+  el.textContent = '⏱ ' + formatTime(elapsed);
+  if (!roundAnswered) {
+    timerInterval = setTimeout(updateTimer, 1000);
+  }
+}
+
+// ── Init ──
+render();
+</script>
+</body>
+</html>
